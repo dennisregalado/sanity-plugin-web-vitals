@@ -1,6 +1,6 @@
 {
   "name": "sanity-plugin-web-vitals",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Core Web Vitals, sessions by device and a live site preview in the Sanity Studio's Structure pane, with a framework-agnostic server handler (Cloudflare Web Analytics built in).",
   "keywords": [
     "sanity",
@@ -70,17 +70,21 @@
     "prettier-plugin-packagejson": "^3.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sanity": "^6.23.0",
-    "styled-components": "^6.4.3",
+    "sanity": "^7.0.0",
+    "styled-components": "^6.7.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   },
   "peerDependencies": {
-    "react": "^18 || ^19",
-    "sanity": "^5 || ^6"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     },
     "sanity": {
@@ -88,9 +92,14 @@
     }
   },
   "engines": {
-    "node": ">=20.19 <22 || >=22.12"
+    "node": ">=22.21"
   },
   "bin": {
     "sanity-plugin-web-vitals": "bin/skills.mjs"
+  },
+  "sanityPlugin": {
+    "verifyPackage": {
+      "nodeEngine": false
+    }
   }
 }

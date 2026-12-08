@@ -11,6 +11,15 @@ Core Web Vitals (LCP, INP, CLS), sessions by device and a live preview of your s
 npm install sanity-plugin-web-vitals
 ```
 
+### Compatibility
+
+| Plugin  | Sanity Studio | React     | Node.js          |
+| ------- | ------------- | --------- | ---------------- |
+| `0.3.x` | v7            | `^19.3.1` | `>=22.21`        |
+| `0.2.x` | v5, v6        | 18, 19    | 20.19+ or 22.12+ |
+
+From 0.3.0 the plugin requires Sanity Studio v7. On Studio v5 or v6, stay on `sanity-plugin-web-vitals@0.2`. The server handler (`sanity-plugin-web-vitals/server`) does not depend on Sanity and runs on any runtime with `fetch`.
+
 ## Studio
 
 ```ts
@@ -96,7 +105,7 @@ npx sanity-plugin-web-vitals skills check   # exits 1 when the copies are out of
 
 ## Status
 
-Version `0.x`: the package publishes TypeScript source (`exports` point at `src/`), which Vite, Next.js and Bun compile. Building it to `dist` is a pre-1.0 TODO.
+Version `0.x`: minor versions can include breaking changes. See [CHANGELOG.md](./CHANGELOG.md).
 
 ## License
 

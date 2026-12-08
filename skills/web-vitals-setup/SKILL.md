@@ -63,7 +63,7 @@ Missing credentials are not fatal: the handler answers 500 and the pane shows la
 npm install sanity-plugin-web-vitals
 ```
 
-Peers: `sanity` 5 or 6, `react` 18 or 19, `@sanity/ui` 4, `@sanity/icons` 5.
+Requires Sanity Studio v7 (`sanity` 7, `react` and `react-dom` 19.3.1 or later, Node.js 22.21 or later). On Studio v5 or v6, install `sanity-plugin-web-vitals@0.2` instead. Dependencies: `@sanity/ui` 4, `@sanity/icons` 5.
 
 Register it after `structureTool()`:
 
