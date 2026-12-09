@@ -290,7 +290,7 @@ function MetricsStrip({
     scroller.current?.scrollBy({left: direction * 320, behavior: 'smooth'})
 
   return (
-    <Card radius={3} border data-metrics-strip="">
+    <Card radius={2} border data-metrics-strip="">
       <style>{METRICS_STRIP_CSS}</style>
       <Flex align="stretch">
         <Flex align="stretch" padding={1} style={{flex: 'none'}}>
@@ -677,7 +677,7 @@ function SiteCard({options, size}: {options: ResolvedWebVitalsOptions; size: Pre
 
   return (
     <Card
-      radius={3}
+      radius={2}
       shadow={1}
       onMouseEnter={() => setCardHovered(true)}
       onMouseLeave={() => setCardHovered(false)}
