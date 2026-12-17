@@ -46,10 +46,6 @@ export type WebVitalsLabels = {
   ranges?: Partial<Record<Range, WebVitalsRangeCopy>>
   /** Device names in the sessions cell. */
   devices?: Partial<Record<keyof SessionsByDevice, string>>
-  /** Shown under the strip with sample numbers. */
-  sampleNotice?: string
-  /** Shown under the strip when loading fails and `sampleData` is off. */
-  errorNotice?: string
 }
 
 /** What the card's title and subtitle functions receive. */
@@ -110,8 +106,6 @@ export type WebVitalsPluginOptions = {
   lastPublishedQuery?: string | false
   /** Extra `fetch` options for the endpoint request, e.g. `credentials` or headers. */
   requestInit?: RequestInit
-  /** Show sample numbers (labelled as such) while the endpoint fails. Defaults to `true`. */
-  sampleData?: boolean
 }
 
 export type ResolvedWebVitalsOptions = {
@@ -125,10 +119,9 @@ export type ResolvedWebVitalsOptions = {
   primaryAction: WebVitalsAction | false
   cardAction: WebVitalsAction | false
   menu: WebVitalsMenuItem[] | false
-  labels: WebVitalsLabels & Required<Pick<WebVitalsLabels, 'sampleNotice' | 'errorNotice'>>
+  labels: WebVitalsLabels
   lastPublishedQuery: string | false
   requestInit?: RequestInit
-  sampleData: boolean
 }
 
 export const DEFAULT_TITLE = 'Overview'
@@ -149,10 +142,7 @@ export const DEFAULT_MENU: WebVitalsMenuItem[] = [
 
 export const DEFAULT_LAST_PUBLISHED_QUERY = `*[!(_id in path("drafts.**")) && !(_id in path("versions.**")) && !(_type match "sanity.*") && !(_id in path("_.**"))] | order(_updatedAt desc)[0]._updatedAt`
 
-export const DEFAULT_LABELS: ResolvedWebVitalsOptions['labels'] = {
-  sampleNotice: 'Sample data. Web Vitals are not connected yet.',
-  errorNotice: 'Web Vitals could not be loaded.',
-}
+export const DEFAULT_LABELS: WebVitalsLabels = {}
 
 export function resolveOptions(options: WebVitalsPluginOptions = {}): ResolvedWebVitalsOptions {
   const primaryAction = options.primaryAction ?? DEFAULT_PRIMARY_ACTION
@@ -170,6 +160,5 @@ export function resolveOptions(options: WebVitalsPluginOptions = {}): ResolvedWe
     labels: {...DEFAULT_LABELS, ...options.labels},
     lastPublishedQuery: options.lastPublishedQuery ?? DEFAULT_LAST_PUBLISHED_QUERY,
     requestInit: options.requestInit,
-    sampleData: options.sampleData ?? true,
   }
 }

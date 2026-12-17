@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+### Breaking changes
+
+- No more sample numbers. When the endpoint fails, the metrics strip shows still skeletons in place of the values, with no notice under it. It takes the caution tone when Web Vitals are not connected yet (no route, missing credentials, unreachable), and the critical tone when the analytics provider refused the request (502). The `sampleData` option, the `sampleNotice` and `errorNotice` labels and the `SAMPLE_WEB_VITALS` export are removed.
+- `useWebVitals` returns `{status: 'loading' | 'live' | 'unavailable' | 'error', data}`, where `data` is `null` unless `status` is `live`. It no longer takes `sampleData`.
+
 ## 0.3.0
 
 ### Breaking changes

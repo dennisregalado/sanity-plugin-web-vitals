@@ -5,7 +5,7 @@ description: >
   CLS), sessions by device and a live site preview, plus the framework-agnostic server route that
   feeds it from Cloudflare Web Analytics. Use when adding Web Vitals or a site overview to a Sanity
   Studio, mounting `createWebVitalsHandler` in SvelteKit, Next.js, Workers, Hono or React Router,
-  wiring Cloudflare Web Analytics credentials, or debugging a pane that shows sample data.
+  wiring Cloudflare Web Analytics credentials, or debugging a pane whose metrics strip stays yellow (caution) or red (critical) with placeholder bars.
 metadata:
   source: 'sanity-plugin-web-vitals'
 ---
@@ -55,7 +55,7 @@ The built-in provider reads Cloudflare's RUM datasets (`rumWebVitalsEventsAdapti
 
    On Cloudflare Workers, set the token with `wrangler secret put` and the other two as `vars`.
 
-Missing credentials are not fatal: the handler answers 500 and the pane shows labelled sample numbers (`sampleData: true`, the default).
+Missing credentials are not fatal: the handler answers 500 and the pane's metrics strip turns caution (yellow) with still skeleton bars in place of the values.
 
 ## 3. Studio plugin
 
@@ -103,10 +103,8 @@ export default defineConfig({
 				// ratings: { 'needs-improvement': 'Fair' },
 				// ranges: { '7d': { label: 'Past week' } },
 				// devices: { other: 'TV & other' },
-				// sampleNotice, errorNotice
 			}
 			// defaultRange: '30d',
-			// sampleData: true,
 		})
 	]
 });
@@ -173,9 +171,9 @@ A provider is `{ name, getWebVitals({ range, windows, timeZone }) => Promise<Web
 
 1. `curl -s 'http://localhost:<port>/api/web-vitals?range=7d' | jq .`. Expect `{ range, lcp, inp, cls, sessionsByDevice }`. A `{ message }` body names the failure:
    - 500 means credentials are missing.
-   - 502 means Cloudflare refused the request (token scope, account ID) or returned no account.
+   - 502 means Cloudflare refused the request (token scope, account ID) or returned no account. The pane's strip turns critical (red) instead of caution.
    - 400 means the range is bad.
-2. Open the Studio's Structure tool with nothing selected. The pane shows the strip and the preview. "Sample data. Web Vitals are not connected yet." means the endpoint did not return 200: check the browser Network tab for the endpoint URL and its status.
+2. Open the Studio's Structure tool with nothing selected. The pane shows the strip and the preview. A strip with still skeleton bars means the endpoint did not return 200: yellow (caution) for a missing route, missing credentials or an unreachable endpoint, red (critical) for a 502 from Cloudflare. Check the browser Network tab for the endpoint URL and its status.
 3. Live numbers stay empty (`value: null`) until the beacon has recorded page loads for `host`. A new site takes a few minutes of real traffic.
 4. Confirm the preview iframe and the Presentation tool do not fire the beacon (no `cloudflareinsights` request from inside the frame).
 

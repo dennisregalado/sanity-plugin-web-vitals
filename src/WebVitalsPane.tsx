@@ -148,24 +148,14 @@ export function WebVitalsPane({options}: {options: ResolvedWebVitalsOptions}) {
         style={{height: '100%', overflow: 'auto'}}
       >
         <Stack gap={4} style={{maxWidth: 1000, margin: '0 auto'}}>
-          <Stack gap={2}>
-            <MetricsStrip
-              range={range}
-              onRangeChange={setRange}
-              data={vitals.data}
-              loading={vitals.loading}
-            />
-            {vitals.source === 'sample' && !vitals.loading && (
-              <Text size={1} muted>
-                {options.labels.sampleNotice}
-              </Text>
-            )}
-            {vitals.source === 'error' && !vitals.loading && (
-              <Text size={1} muted>
-                {options.labels.errorNotice}
-              </Text>
-            )}
-          </Stack>
+          <MetricsStrip
+            range={range}
+            onRangeChange={setRange}
+            data={vitals.data}
+            failure={
+              vitals.status === 'unavailable' || vitals.status === 'error' ? vitals.status : null
+            }
+          />
           {options.previewUrl !== false && <SiteCard options={options} size={previewSize} />}
         </Stack>
         <Box paddingBottom={[3, 4, 5]} />
@@ -227,18 +217,27 @@ const METRICS_STRIP_CSS = `
 [data-metrics-strip]:has(:focus-visible) [data-metrics-arrows] { opacity: 1; pointer-events: auto; }
 `
 
+/**
+ * `data` is null while loading (animated skeletons) and when the request failed: then the skeletons
+ * hold still and the strip takes the caution tone when Web Vitals are not connected yet, or the
+ * critical tone when the analytics provider refused the request.
+ */
 function MetricsStrip({
   range,
   onRangeChange,
   data,
-  loading,
+  failure,
 }: {
   range: Range
   onRangeChange: (next: Range) => void
-  data: WebVitals
-  loading: boolean
+  data: WebVitals | null
+  failure: 'unavailable' | 'error' | null
 }) {
   const labels = useContext(LabelsContext)
+  const animated = !failure
+  let tone: 'default' | 'caution' | 'critical' = 'default'
+  if (failure === 'unavailable') tone = 'caution'
+  else if (failure === 'error') tone = 'critical'
   const scroller = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({overflow: false, start: true, end: true})
 
@@ -261,7 +260,7 @@ function MetricsStrip({
     return () => observer.disconnect()
   }, [measure])
   // The strip keeps its size when values swap (skeletons, empty range, data), so re-check overflow.
-  useLayoutEffect(measure, [measure, data, loading])
+  useLayoutEffect(measure, [measure, data])
 
   // One explainer popover open at a time; outside clicks and Escape close it.
   const [openMetric, setOpenMetric] = useState<MetricKey | null>(null)
@@ -290,7 +289,7 @@ function MetricsStrip({
     scroller.current?.scrollBy({left: direction * 320, behavior: 'smooth'})
 
   return (
-    <Card radius={2} border data-metrics-strip="">
+    <Card radius={2} border tone={tone} data-metrics-strip="">
       <style>{METRICS_STRIP_CSS}</style>
       <Flex align="stretch">
         <Flex align="stretch" padding={1} style={{flex: 'none'}}>
@@ -306,13 +305,16 @@ function MetricsStrip({
             data-fade-end={edges.overflow && !edges.end}
             style={{flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none'}}
           >
-            <MetricCell {...cellProps('lcp')} metric={data.lcp} loading={loading} />
-            <MetricCell {...cellProps('inp')} metric={data.inp} loading={loading} />
-            <MetricCell {...cellProps('cls')} metric={data.cls} loading={loading} />
+            <MetricCell {...cellProps('lcp')} metric={data?.lcp} animated={animated} />
+            <MetricCell {...cellProps('inp')} metric={data?.inp} animated={animated} />
+            <MetricCell
+              {...cellProps('cls')}
+              metric={data?.cls}
+              animated={animated}
+              skeletonWidth={120}
+            />
             <Cell {...cellProps('sessions')}>
-              {loading ? (
-                <ValueSkeleton width={260} />
-              ) : (
+              {data ? (
                 <Flex gap={4} align="center" style={{minHeight: VALUE_ROW_HEIGHT}}>
                   {devices.map((device) => (
                     <Flex key={device.key} gap={2} align="baseline" style={{whiteSpace: 'nowrap'}}>
@@ -332,6 +334,8 @@ function MetricsStrip({
                     </Flex>
                   ))}
                 </Flex>
+              ) : (
+                <ValueSkeleton width={260} animated={animated} />
               )}
             </Cell>
             {/* Ends the track at the arrows, so the last position leaves the values clear of them. */}
@@ -396,6 +400,7 @@ function RangeMenu({range, onChange}: {range: Range; onChange: (next: Range) => 
           type="button"
           radius={2}
           paddingX={3}
+          tone="inherit"
           selected={false}
           pressed={open}
           __unstable_focusRing
@@ -449,7 +454,8 @@ function Cell({metricKey, open, onToggle, children}: CellProps & {children: Reac
   return (
     // Cells grow to share spare width, so a strip of short values (empty ranges, "—") spans the
     // card like a full one instead of bunching up on the left. Wide content still scrolls.
-    <Card borderLeft padding={1} style={{flex: '1 0 auto', display: 'flex'}}>
+    // `inherit` on both Cards, so the strip's tone (caution or critical on failure) shows through.
+    <Card borderLeft padding={1} tone="inherit" style={{flex: '1 0 auto', display: 'flex'}}>
       <Popover
         open={open}
         portal
@@ -479,6 +485,7 @@ function Cell({metricKey, open, onToggle, children}: CellProps & {children: Reac
           radius={2}
           paddingX={3}
           paddingY={2}
+          tone="inherit"
           pressed={open}
           __unstable_focusRing
           onClick={onToggle}
@@ -506,21 +513,31 @@ function Cell({metricKey, open, onToggle, children}: CellProps & {children: Reac
   )
 }
 
-/** Stand-in for a cell's value row while `/api/web-vitals` is loading. */
-function ValueSkeleton({width}: {width: number}) {
+/** Stand-in for a cell's value row while `/api/web-vitals` is loading, or has no data to give. */
+function ValueSkeleton({width, animated}: {width: number; animated: boolean}) {
   return (
     <Flex align="center" style={{minHeight: VALUE_ROW_HEIGHT}}>
-      <TextSkeleton animated size={1} radius={1} style={{width}} />
+      <TextSkeleton animated={animated} size={1} radius={1} style={{width}} />
     </Flex>
   )
 }
 
 function MetricCell({
   metric,
-  loading,
+  animated,
+  skeletonWidth = 200,
   ...cell
-}: CellProps & {metric: VitalMetric; loading: boolean}) {
+}: CellProps & {metric: VitalMetric | undefined; animated: boolean; skeletonWidth?: number}) {
   const labels = useContext(LabelsContext)
+
+  if (!metric) {
+    return (
+      <Cell {...cell}>
+        <ValueSkeleton width={skeletonWidth} animated={animated} />
+      </Cell>
+    )
+  }
+
   const badge = metric.rating
     ? {
         ...ratingBadge[metric.rating],
@@ -531,14 +548,6 @@ function MetricCell({
   let trend: ReactNode = null
   if (metric.series?.some((value) => value !== null)) trend = <Sparkline values={metric.series} />
   else if (badge) trend = <Badge tone={badge.tone}>{badge.text}</Badge>
-
-  if (loading) {
-    return (
-      <Cell {...cell}>
-        <ValueSkeleton width={metric.unit === 'ms' ? 200 : 120} />
-      </Cell>
-    )
-  }
 
   return (
     <Cell {...cell}>
