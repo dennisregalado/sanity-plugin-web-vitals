@@ -152,7 +152,9 @@ export function WebVitalsPane({options}: {options: ResolvedWebVitalsOptions}) {
             range={range}
             onRangeChange={setRange}
             data={vitals.data}
-            unavailable={vitals.status === 'unavailable'}
+            failure={
+              vitals.status === 'unavailable' || vitals.status === 'error' ? vitals.status : null
+            }
           />
           {options.previewUrl !== false && <SiteCard options={options} size={previewSize} />}
         </Stack>
@@ -216,21 +218,26 @@ const METRICS_STRIP_CSS = `
 `
 
 /**
- * `data` is null while loading (animated skeletons) and when the endpoint is unavailable, e.g. Web
- * Vitals are not connected yet: then the strip takes the caution tone and its skeletons hold still.
+ * `data` is null while loading (animated skeletons) and when the request failed: then the skeletons
+ * hold still and the strip takes the caution tone when Web Vitals are not connected yet, or the
+ * critical tone when the analytics provider refused the request.
  */
 function MetricsStrip({
   range,
   onRangeChange,
   data,
-  unavailable,
+  failure,
 }: {
   range: Range
   onRangeChange: (next: Range) => void
   data: WebVitals | null
-  unavailable: boolean
+  failure: 'unavailable' | 'error' | null
 }) {
   const labels = useContext(LabelsContext)
+  const animated = !failure
+  let tone: 'default' | 'caution' | 'critical' = 'default'
+  if (failure === 'unavailable') tone = 'caution'
+  else if (failure === 'error') tone = 'critical'
   const scroller = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({overflow: false, start: true, end: true})
 
@@ -282,7 +289,7 @@ function MetricsStrip({
     scroller.current?.scrollBy({left: direction * 320, behavior: 'smooth'})
 
   return (
-    <Card radius={2} border tone={unavailable ? 'caution' : 'default'} data-metrics-strip="">
+    <Card radius={2} border tone={tone} data-metrics-strip="">
       <style>{METRICS_STRIP_CSS}</style>
       <Flex align="stretch">
         <Flex align="stretch" padding={1} style={{flex: 'none'}}>
@@ -298,12 +305,12 @@ function MetricsStrip({
             data-fade-end={edges.overflow && !edges.end}
             style={{flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none'}}
           >
-            <MetricCell {...cellProps('lcp')} metric={data?.lcp} animated={!unavailable} />
-            <MetricCell {...cellProps('inp')} metric={data?.inp} animated={!unavailable} />
+            <MetricCell {...cellProps('lcp')} metric={data?.lcp} animated={animated} />
+            <MetricCell {...cellProps('inp')} metric={data?.inp} animated={animated} />
             <MetricCell
               {...cellProps('cls')}
               metric={data?.cls}
-              animated={!unavailable}
+              animated={animated}
               skeletonWidth={120}
             />
             <Cell {...cellProps('sessions')}>
@@ -328,7 +335,7 @@ function MetricsStrip({
                   ))}
                 </Flex>
               ) : (
-                <ValueSkeleton width={260} animated={!unavailable} />
+                <ValueSkeleton width={260} animated={animated} />
               )}
             </Cell>
             {/* Ends the track at the arrows, so the last position leaves the values clear of them. */}
@@ -447,7 +454,7 @@ function Cell({metricKey, open, onToggle, children}: CellProps & {children: Reac
   return (
     // Cells grow to share spare width, so a strip of short values (empty ranges, "—") spans the
     // card like a full one instead of bunching up on the left. Wide content still scrolls.
-    // `inherit` on both Cards, so the strip's tone (caution while unavailable) shows through.
+    // `inherit` on both Cards, so the strip's tone (caution or critical on failure) shows through.
     <Card borderLeft padding={1} tone="inherit" style={{flex: '1 0 auto', display: 'flex'}}>
       <Popover
         open={open}
