@@ -27,12 +27,8 @@ describe('resolveOptions', () => {
     expect(resolveOptions({cardAction: false}).cardAction).toBe(false)
   })
 
-  test('labels merge over the notice defaults', () => {
-    const {labels} = resolveOptions({
-      labels: {sampleNotice: 'Demo', metrics: {sessions: {description: 'Visits'}}},
-    })
-    expect(labels.sampleNotice).toBe('Demo')
-    expect(labels.errorNotice).toBe('Web Vitals could not be loaded.')
+  test('labels pass through', () => {
+    const {labels} = resolveOptions({labels: {metrics: {sessions: {description: 'Visits'}}}})
     expect(labels.metrics?.sessions?.description).toBe('Visits')
   })
 })

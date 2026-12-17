@@ -16,5 +16,5 @@ export {
 } from './options'
 export {webVitals} from './plugin'
 export * from './types'
-export {SAMPLE_WEB_VITALS, useWebVitals, type WebVitalsState} from './useWebVitals'
+export {useWebVitals, type WebVitalsState} from './useWebVitals'
 export {WebVitalsPane} from './WebVitalsPane'

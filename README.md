@@ -31,23 +31,22 @@ export default defineConfig({
 })
 ```
 
-| Option               | Default                       |                                                                                                                        |
-| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `title`              | `'Overview'`                  | Pane header                                                                                                            |
-| `paneId`             | `'home'`                      | Pane id in the Studio URL                                                                                              |
-| `endpoint`           | `'/api/web-vitals'`           | The route that mounts the handler. Make it absolute when the Studio is on another origin                               |
-| `requestInit`        | none                          | Extra `fetch` options for the endpoint, e.g. `credentials` or headers                                                  |
-| `defaultRange`       | `'30d'`                       | `today`, `7d` or `30d`                                                                                                 |
-| `siteUrl`            | Studio origin                 | The site the card shows. Relative links and `previewUrl` resolve against it                                            |
-| `previewUrl`         | `siteUrl`                     | URL of the preview iframe. `false` hides the card                                                                      |
-| `card.title`         | the site's host               | Large overlay text: a string or `({ siteUrl, host, lastPublished }) => string`                                         |
-| `card.subtitle`      | `'Last published: …'`         | Small overlay text: a string, a function, or `false`                                                                   |
-| `primaryAction`      | Edit site → `presentation`    | The card's button. `false` hides it                                                                                    |
-| `cardAction`         | `primaryAction`               | What clicking the card or its title does. `false` makes them inert                                                     |
-| `menu`               | `DEFAULT_MENU`                | The "…" menu: View site, divider, Reload preview. `false` hides it                                                     |
-| `lastPublishedQuery` | newest published `_updatedAt` | GROQ returning the datetime behind `lastPublished`. `false` skips it                                                   |
-| `labels`             | generic copy                  | `metrics` (each cell's `label`, `title`, `description`), `ratings`, `ranges`, `devices`, `sampleNotice`, `errorNotice` |
-| `sampleData`         | `true`                        | Show labelled sample numbers while the endpoint fails                                                                  |
+| Option               | Default                       |                                                                                          |
+| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `title`              | `'Overview'`                  | Pane header                                                                              |
+| `paneId`             | `'home'`                      | Pane id in the Studio URL                                                                |
+| `endpoint`           | `'/api/web-vitals'`           | The route that mounts the handler. Make it absolute when the Studio is on another origin |
+| `requestInit`        | none                          | Extra `fetch` options for the endpoint, e.g. `credentials` or headers                    |
+| `defaultRange`       | `'30d'`                       | `today`, `7d` or `30d`                                                                   |
+| `siteUrl`            | Studio origin                 | The site the card shows. Relative links and `previewUrl` resolve against it              |
+| `previewUrl`         | `siteUrl`                     | URL of the preview iframe. `false` hides the card                                        |
+| `card.title`         | the site's host               | Large overlay text: a string or `({ siteUrl, host, lastPublished }) => string`           |
+| `card.subtitle`      | `'Last published: …'`         | Small overlay text: a string, a function, or `false`                                     |
+| `primaryAction`      | Edit site → `presentation`    | The card's button. `false` hides it                                                      |
+| `cardAction`         | `primaryAction`               | What clicking the card or its title does. `false` makes them inert                       |
+| `menu`               | `DEFAULT_MENU`                | The "…" menu: View site, divider, Reload preview. `false` hides it                       |
+| `lastPublishedQuery` | newest published `_updatedAt` | GROQ returning the datetime behind `lastPublished`. `false` skips it                     |
+| `labels`             | generic copy                  | `metrics` (each cell's `label`, `title`, `description`), `ratings`, `ranges`, `devices`  |
 
 These are fixed on purpose: the layout, Sanity UI styling, device colours, the preview's render size scaled to the card (by the pane's own width, like sanity-preview-bar's devices: a 375×812 phone below 600px, a 768×1024 tablet below 1024px, 1440×900 desktop above), the card's footer (progressive blur, sticky to the pane's bottom, title icon on card hover), and the Core Web Vitals rating thresholds.
 
