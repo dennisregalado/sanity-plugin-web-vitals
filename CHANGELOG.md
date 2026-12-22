@@ -2,7 +2,7 @@
 
 ## 0.5.0
 
-- New phone layout, used when the pane is narrower than 600px: the ranges are a full-width segmented control, the metrics run under it without a frame and are swiped (no arrows), and the card's title icon always shows.
+- New phone layout, used when the pane is narrower than 600px: the ranges are tabs, the metrics run under it without a frame and are swiped (no arrows), and the card's title icon always shows.
 - Fixed the preview card's footer (title, edit button, menu) not sticking to the bottom of the screen on phones, where the Structure tool shows one pane at a time.
 
 ## 0.4.0

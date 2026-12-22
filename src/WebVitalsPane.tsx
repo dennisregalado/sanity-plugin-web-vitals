@@ -12,9 +12,10 @@ import {
   Button,
   Card,
   Flex,
-  Grid,
   Skeleton,
   Stack,
+  Tab,
+  TabList,
   Text,
   TextSkeleton,
   useRootTheme,
@@ -122,6 +123,10 @@ type MetricKey = keyof typeof metricInfo
 
 /** The plugin's copy options, read by the strip's cells. */
 const LabelsContext = createContext(DEFAULT_LABELS)
+
+/** Ties the phone layout's range tabs to the metrics they switch. */
+const RANGE_PANEL_ID = 'web-vitals-range-panel'
+const rangeTabId = (range: Range) => `web-vitals-range-tab-${range}`
 
 /** Height of a value row that holds a Badge, so rows without one line up with it. */
 const VALUE_ROW_HEIGHT = 17
@@ -237,7 +242,7 @@ const METRICS_STRIP_CSS = `
  * hold still and the strip takes the caution tone when Web Vitals are not connected yet, or the
  * critical tone when the analytics provider refused the request.
  *
- * `compact` is the phone layout, after Shopify's: the ranges as a full-width segmented control, then
+ * `compact` is the phone layout, after Shopify's: the ranges as tabs, then
  * a rule and the metrics running edge to edge without a frame, swiped instead of paged with arrows.
  */
 function MetricsStrip({
@@ -396,8 +401,16 @@ function MetricsStrip({
   if (compact) {
     return (
       <Stack gap={3}>
-        <RangeControl range={range} onChange={onRangeChange} />
-        <Card borderTop paddingTop={2} tone={tone} data-metrics-strip="">
+        <RangeTabs range={range} onChange={onRangeChange} />
+        <Card
+          id={RANGE_PANEL_ID}
+          role="tabpanel"
+          aria-labelledby={rangeTabId(range)}
+          borderTop
+          paddingTop={2}
+          tone={tone}
+          data-metrics-strip=""
+        >
           <style>{METRICS_STRIP_CSS}</style>
           {metrics}
         </Card>
@@ -418,24 +431,25 @@ function MetricsStrip({
   )
 }
 
-/** The phone layout's range picker: every range in view, one tap away. */
-function RangeControl({range, onChange}: {range: Range; onChange: (next: Range) => void}) {
+/** The phone layout's range picker: Sanity UI tabs, as the Studio uses for a document's views. */
+function RangeTabs({range, onChange}: {range: Range; onChange: (next: Range) => void}) {
   const labels = useContext(LabelsContext)
 
   return (
-    <Card radius={2} padding={1} tone="transparent" role="group" aria-label="Date range">
-      <Grid gridTemplateColumns={RANGE_OPTIONS.length} gap={1}>
-        {RANGE_OPTIONS.map((option) => (
-          <Button
-            key={option.value}
-            mode={option.value === range ? 'ghost' : 'bleed'}
-            aria-pressed={option.value === range}
-            text={labels.ranges?.[option.value]?.button ?? option.button}
-            onClick={() => onChange(option.value)}
-          />
-        ))}
-      </Grid>
-    </Card>
+    // Inset like the metric cells, so the first tab's label lines up with theirs.
+    <TabList gap={1} paddingX={1} aria-label="Date range">
+      {RANGE_OPTIONS.map((option) => (
+        <Tab
+          key={option.value}
+          id={rangeTabId(option.value)}
+          aria-controls={RANGE_PANEL_ID}
+          label={labels.ranges?.[option.value]?.button ?? option.button}
+          padding={3}
+          selected={option.value === range}
+          onClick={() => onChange(option.value)}
+        />
+      ))}
+    </TabList>
   )
 }
 
