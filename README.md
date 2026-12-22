@@ -49,7 +49,7 @@ export default defineConfig({
 | `lastPublishedQuery` | newest published `_updatedAt` | GROQ returning the datetime behind `lastPublished`. `false` skips it                     |
 | `labels`             | generic copy                  | `metrics` (each cell's `label`, `title`, `description`), `ratings`, `ranges`, `devices`  |
 
-These are fixed on purpose: the layout, Sanity UI styling, device colours, the preview's render size scaled to the card (by the pane's own width, like sanity-preview-bar's devices: a 375×812 phone below 600px, a 768×1024 tablet below 1024px, 1440×900 desktop above), the card's footer (progressive blur, sticky to the pane's bottom, title icon on card hover), and the Core Web Vitals rating thresholds.
+These are fixed on purpose: the layout (with a phone version when the pane is narrower than 600px), Sanity UI styling, device colours, the preview's render size scaled to the card (by the pane's own width, like sanity-preview-bar's devices: a 375×812 phone below 600px, a 768×1024 tablet below 1024px, 1440×900 desktop above), the card's footer (progressive blur, sticky to the pane's bottom, title icon on card hover, always shown on phones), and the Core Web Vitals rating thresholds.
 
 ### When the endpoint fails
 
