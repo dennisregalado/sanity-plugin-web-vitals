@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Flex,
+  Grid,
   Skeleton,
   Stack,
   Text,
@@ -70,6 +71,18 @@ function previewSizeFor(paneWidth: number): PreviewSize {
   return PREVIEW_SIZES.desktop
 }
 const API_VERSION = '2025-05-16'
+
+/*
+ * The pane scrolls itself, except when the Structure tool shows one pane at a time (phones). There
+ * the pane is as tall as its content and an element outside it scrolls, so this scroller and the
+ * Studio's own wrapper around it never do. They would still be the sticky footer's scroll container
+ * and hold it at the card's end, below the fold, so both give up scrolling.
+ */
+const PANE_CSS = `
+[data-web-vitals-pane] { height: 100%; overflow: auto; }
+[data-collapsed] [data-web-vitals-pane],
+[data-collapsed] :has(> [data-web-vitals-pane]) { overflow: visible; }
+`
 
 const ratingBadge: Record<VitalRating, {tone: 'positive' | 'caution' | 'critical'; text: string}> =
   {
@@ -137,18 +150,18 @@ export function WebVitalsPane({options}: {options: ResolvedWebVitalsOptions}) {
     return () => observer.disconnect()
   }, [])
 
+  const compact = previewSize === PREVIEW_SIZES.mobile
+  const padding = compact ? 3 : [3, 4, 5]
+
   return (
     <LabelsContext.Provider value={options.labels}>
+      <style>{PANE_CSS}</style>
       {/* No bottom padding on the scroller: a sticky element stops at its scroller's padding edge, which
 			    would float the card's sticky footer above the pane's bottom. The spacer below pads instead. */}
-      <Box
-        ref={pane}
-        paddingX={[3, 4, 5]}
-        paddingTop={[3, 4, 5]}
-        style={{height: '100%', overflow: 'auto'}}
-      >
+      <Box ref={pane} data-web-vitals-pane="" paddingX={padding} paddingTop={padding}>
         <Stack gap={4} style={{maxWidth: 1000, margin: '0 auto'}}>
           <MetricsStrip
+            compact={compact}
             range={range}
             onRangeChange={setRange}
             data={vitals.data}
@@ -156,9 +169,11 @@ export function WebVitalsPane({options}: {options: ResolvedWebVitalsOptions}) {
               vitals.status === 'unavailable' || vitals.status === 'error' ? vitals.status : null
             }
           />
-          {options.previewUrl !== false && <SiteCard options={options} size={previewSize} />}
+          {options.previewUrl !== false && (
+            <SiteCard options={options} size={previewSize} compact={compact} />
+          )}
         </Stack>
-        <Box paddingBottom={[3, 4, 5]} />
+        <Box paddingBottom={padding} />
       </Box>
     </LabelsContext.Provider>
   )
@@ -221,13 +236,18 @@ const METRICS_STRIP_CSS = `
  * `data` is null while loading (animated skeletons) and when the request failed: then the skeletons
  * hold still and the strip takes the caution tone when Web Vitals are not connected yet, or the
  * critical tone when the analytics provider refused the request.
+ *
+ * `compact` is the phone layout, after Shopify's: the ranges as a full-width segmented control, then
+ * a rule and the metrics running edge to edge without a frame, swiped instead of paged with arrows.
  */
 function MetricsStrip({
+  compact,
   range,
   onRangeChange,
   data,
   failure,
 }: {
+  compact: boolean
   range: Range
   onRangeChange: (next: Range) => void
   data: WebVitals | null
@@ -280,6 +300,7 @@ function MetricsStrip({
     }
   }, [openMetric])
   const cellProps = (key: MetricKey) => ({
+    compact,
     metricKey: key,
     open: openMetric === key,
     onToggle: () => setOpenMetric((current) => (current === key ? null : key)),
@@ -288,6 +309,102 @@ function MetricsStrip({
   const scrollBy = (direction: 1 | -1) =>
     scroller.current?.scrollBy({left: direction * 320, behavior: 'smooth'})
 
+  const showArrows = edges.overflow && !compact
+
+  const metrics = (
+    <Box style={{position: 'relative', flex: 1, minWidth: 0, display: 'flex'}}>
+      <Flex
+        ref={scroller}
+        onScroll={measure}
+        align="stretch"
+        data-metrics-scroller=""
+        data-fade-start={edges.overflow && !edges.start}
+        data-fade-end={edges.overflow && !edges.end}
+        style={{flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none'}}
+      >
+        <MetricCell {...cellProps('lcp')} metric={data?.lcp} animated={animated} />
+        <MetricCell {...cellProps('inp')} metric={data?.inp} animated={animated} />
+        <MetricCell
+          {...cellProps('cls')}
+          metric={data?.cls}
+          animated={animated}
+          skeletonWidth={120}
+        />
+        <Cell {...cellProps('sessions')}>
+          {data ? (
+            <Flex gap={4} align="center" style={{minHeight: VALUE_ROW_HEIGHT}}>
+              {devices.map((device) => (
+                <Flex key={device.key} gap={2} align="baseline" style={{whiteSpace: 'nowrap'}}>
+                  <Text
+                    size={1}
+                    weight="semibold"
+                    style={{
+                      textDecoration: 'underline',
+                      textDecorationColor: device.color,
+                      textDecorationThickness: 2,
+                      textUnderlineOffset: 5,
+                    }}
+                  >
+                    {data.sessionsByDevice[device.key].toLocaleString()}
+                  </Text>
+                  <Text size={1}>{labels.devices?.[device.key] ?? device.label}</Text>
+                </Flex>
+              ))}
+            </Flex>
+          ) : (
+            <ValueSkeleton width={260} animated={animated} />
+          )}
+        </Cell>
+        {/* Ends the track at the arrows, so the last position leaves the values clear of them. */}
+        {showArrows && <div aria-hidden style={{flex: 'none', width: METRICS_ARROWS_CLEAR}} />}
+      </Flex>
+      {showArrows && (
+        <Card
+          data-metrics-arrows=""
+          radius={2}
+          tone="transparent"
+          style={{
+            position: 'absolute',
+            right: 12,
+            top: '50%',
+            transform: 'translateY(-50%)',
+          }}
+        >
+          <Flex>
+            <Button
+              icon={ChevronLeftIcon}
+              mode="bleed"
+              padding={3}
+              disabled={edges.start}
+              onClick={() => scrollBy(-1)}
+              aria-label="Previous metrics"
+            />
+            <Button
+              icon={ChevronRightIcon}
+              mode="bleed"
+              padding={3}
+              disabled={edges.end}
+              onClick={() => scrollBy(1)}
+              aria-label="Next metrics"
+            />
+          </Flex>
+        </Card>
+      )}
+    </Box>
+  )
+
+  if (compact) {
+    return (
+      <Stack gap={3}>
+        <RangeControl range={range} onChange={onRangeChange} />
+        <Card borderTop paddingTop={2} tone={tone} data-metrics-strip="">
+          <style>{METRICS_STRIP_CSS}</style>
+          {metrics}
+        </Card>
+      </Stack>
+    )
+  }
+
   return (
     <Card radius={2} border tone={tone} data-metrics-strip="">
       <style>{METRICS_STRIP_CSS}</style>
@@ -295,88 +412,29 @@ function MetricsStrip({
         <Flex align="stretch" padding={1} style={{flex: 'none'}}>
           <RangeMenu range={range} onChange={onRangeChange} />
         </Flex>
-        <Box style={{position: 'relative', flex: 1, minWidth: 0, display: 'flex'}}>
-          <Flex
-            ref={scroller}
-            onScroll={measure}
-            align="stretch"
-            data-metrics-scroller=""
-            data-fade-start={edges.overflow && !edges.start}
-            data-fade-end={edges.overflow && !edges.end}
-            style={{flex: 1, minWidth: 0, overflowX: 'auto', scrollbarWidth: 'none'}}
-          >
-            <MetricCell {...cellProps('lcp')} metric={data?.lcp} animated={animated} />
-            <MetricCell {...cellProps('inp')} metric={data?.inp} animated={animated} />
-            <MetricCell
-              {...cellProps('cls')}
-              metric={data?.cls}
-              animated={animated}
-              skeletonWidth={120}
-            />
-            <Cell {...cellProps('sessions')}>
-              {data ? (
-                <Flex gap={4} align="center" style={{minHeight: VALUE_ROW_HEIGHT}}>
-                  {devices.map((device) => (
-                    <Flex key={device.key} gap={2} align="baseline" style={{whiteSpace: 'nowrap'}}>
-                      <Text
-                        size={1}
-                        weight="semibold"
-                        style={{
-                          textDecoration: 'underline',
-                          textDecorationColor: device.color,
-                          textDecorationThickness: 2,
-                          textUnderlineOffset: 5,
-                        }}
-                      >
-                        {data.sessionsByDevice[device.key].toLocaleString()}
-                      </Text>
-                      <Text size={1}>{labels.devices?.[device.key] ?? device.label}</Text>
-                    </Flex>
-                  ))}
-                </Flex>
-              ) : (
-                <ValueSkeleton width={260} animated={animated} />
-              )}
-            </Cell>
-            {/* Ends the track at the arrows, so the last position leaves the values clear of them. */}
-            {edges.overflow && (
-              <div aria-hidden style={{flex: 'none', width: METRICS_ARROWS_CLEAR}} />
-            )}
-          </Flex>
-          {edges.overflow && (
-            <Card
-              data-metrics-arrows=""
-              radius={2}
-              tone="transparent"
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-              }}
-            >
-              <Flex>
-                <Button
-                  icon={ChevronLeftIcon}
-                  mode="bleed"
-                  padding={3}
-                  disabled={edges.start}
-                  onClick={() => scrollBy(-1)}
-                  aria-label="Previous metrics"
-                />
-                <Button
-                  icon={ChevronRightIcon}
-                  mode="bleed"
-                  padding={3}
-                  disabled={edges.end}
-                  onClick={() => scrollBy(1)}
-                  aria-label="Next metrics"
-                />
-              </Flex>
-            </Card>
-          )}
-        </Box>
+        {metrics}
       </Flex>
+    </Card>
+  )
+}
+
+/** The phone layout's range picker: every range in view, one tap away. */
+function RangeControl({range, onChange}: {range: Range; onChange: (next: Range) => void}) {
+  const labels = useContext(LabelsContext)
+
+  return (
+    <Card radius={2} padding={1} tone="transparent" role="group" aria-label="Date range">
+      <Grid gridTemplateColumns={RANGE_OPTIONS.length} gap={1}>
+        {RANGE_OPTIONS.map((option) => (
+          <Button
+            key={option.value}
+            mode={option.value === range ? 'ghost' : 'bleed'}
+            aria-pressed={option.value === range}
+            text={labels.ranges?.[option.value]?.button ?? option.button}
+            onClick={() => onChange(option.value)}
+          />
+        ))}
+      </Grid>
     </Card>
   )
 }
@@ -441,13 +499,13 @@ function RangeMenu({range, onChange}: {range: Range; onChange: (next: Range) => 
   )
 }
 
-type CellProps = {metricKey: MetricKey; open: boolean; onToggle: () => void}
+type CellProps = {compact: boolean; metricKey: MetricKey; open: boolean; onToggle: () => void}
 
 /**
  * One strip cell: a divider-separated slot holding an interactive Card (Sanity UI's native hover,
  * pressed and focus states, as in Studio list rows) that opens an explainer popover.
  */
-function Cell({metricKey, open, onToggle, children}: CellProps & {children: ReactNode}) {
+function Cell({compact, metricKey, open, onToggle, children}: CellProps & {children: ReactNode}) {
   const labels = useContext(LabelsContext)
   const info = {...metricInfo[metricKey], ...labels.metrics?.[metricKey]}
 
@@ -455,7 +513,12 @@ function Cell({metricKey, open, onToggle, children}: CellProps & {children: Reac
     // Cells grow to share spare width, so a strip of short values (empty ranges, "—") spans the
     // card like a full one instead of bunching up on the left. Wide content still scrolls.
     // `inherit` on both Cards, so the strip's tone (caution or critical on failure) shows through.
-    <Card borderLeft padding={1} tone="inherit" style={{flex: '1 0 auto', display: 'flex'}}>
+    <Card
+      borderLeft={!compact}
+      padding={1}
+      tone="inherit"
+      style={{flex: '1 0 auto', display: 'flex'}}
+    >
       <Popover
         open={open}
         portal
@@ -611,7 +674,15 @@ function Sparkline({values}: {values: Array<number | null>}) {
   )
 }
 
-function SiteCard({options, size}: {options: ResolvedWebVitalsOptions; size: PreviewSize}) {
+function SiteCard({
+  options,
+  size,
+  compact,
+}: {
+  options: ResolvedWebVitalsOptions
+  size: PreviewSize
+  compact: boolean
+}) {
   const {basePath} = useWorkspace()
   const router = useRouter()
   const lastPublished = useLastPublished(options.lastPublishedQuery)
@@ -729,8 +800,9 @@ function SiteCard({options, size}: {options: ResolvedWebVitalsOptions; size: Pre
         paddingTop={7}
         style={{
           // 24px sits between Sanity's 20px and 32px space steps.
-          paddingInline: 24,
-          paddingBottom: 24,
+          paddingInline: compact ? 16 : 24,
+          // Clear of the iPhone home indicator when the Studio runs edge to edge.
+          paddingBottom: `max(${compact ? 16 : 24}px, env(safe-area-inset-bottom))`,
           // Stays at the bottom of the pane while the card runs past it, so the title and buttons
           // never need a scroll to reach.
           position: 'sticky',
@@ -760,7 +832,8 @@ function SiteCard({options, size}: {options: ResolvedWebVitalsOptions; size: Pre
           style={{position: 'relative'}}
         >
           <Stack gap={3}>
-            {/* Like Shopify's theme name: hovering the card shows the icon, and hovering the title
+            {/* Like Shopify's theme name: hovering the card shows the icon (phones, which cannot hover,
+                always show it), and hovering the title
 						    also dims it slightly. Made hoverable through the footer's pointer-events: none. */}
             {cardAction ? (
               <a
@@ -786,7 +859,10 @@ function SiteCard({options, size}: {options: ResolvedWebVitalsOptions; size: Pre
                   </Text>
                   {/* Full white, not dimmed with the title. Set on the icon: Text recolors icons
 								    inside it to its muted icon colour. */}
-                  <Text size={3} style={{visibility: cardHovered ? 'visible' : 'hidden'}}>
+                  <Text
+                    size={3}
+                    style={{visibility: cardHovered || compact ? 'visible' : 'hidden'}}
+                  >
                     <TitleIcon style={{color: '#fff'}} />
                   </Text>
                 </Flex>
